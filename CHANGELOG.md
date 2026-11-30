@@ -1,3 +1,10 @@
+## [1.0.12](https://github.com/who0ps/ReVancedExperiments/compare/v1.0.11...v1.0.12) (2026-11-30)
+
+
+### Bug Fixes
+
+* **telegram:** support Hide comments button on Telegram 13.4.0 ([df82f08](https://github.com/who0ps/ReVancedExperiments/commit/df82f0871169acfeceb6ff67c40a62ffc5ba9467))
+
 ## [1.0.11](https://github.com/who0ps/ReVancedExperiments/compare/v1.0.10...v1.0.11) (2026-11-30)
 
 
