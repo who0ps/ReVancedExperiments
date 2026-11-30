@@ -1,3 +1,10 @@
+## [1.0.11](https://github.com/who0ps/ReVancedExperiments/compare/v1.0.10...v1.0.11) (2026-11-30)
+
+
+### Bug Fixes
+
+* **telegram:** support Download Speed Boost on Telegram 13.4.0 ([9852eda](https://github.com/who0ps/ReVancedExperiments/commit/9852eda50f6f87ec1ae0c9239df67e88234fcab1))
+
 ## [1.0.10](https://github.com/who0ps/ReVancedExperiments/compare/v1.0.9...v1.0.10) (2026-11-07)
 
 
