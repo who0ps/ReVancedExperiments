@@ -1,3 +1,10 @@
+## [1.0.13](https://github.com/who0ps/ReVancedExperiments/compare/v1.0.12...v1.0.13) (2026-11-30)
+
+
+### Bug Fixes
+
+* **telegram:** support Hide sponsored ads on Telegram 13.4.0 ([3a95af4](https://github.com/who0ps/ReVancedExperiments/commit/3a95af406be3b0cd034246584893c64028c8f89f))
+
 ## [1.0.12](https://github.com/who0ps/ReVancedExperiments/compare/v1.0.11...v1.0.12) (2026-11-30)
 
 
