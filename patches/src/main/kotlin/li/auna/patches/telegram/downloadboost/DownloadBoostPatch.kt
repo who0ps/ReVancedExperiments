@@ -1,11 +1,13 @@
 package li.auna.patches.telegram.downloadboost
 
 import app.revanced.patcher.*
-import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.extensions.ExternalLabel
+import app.revanced.patcher.extensions.addInstructionsWithLabels
+import app.revanced.patcher.extensions.getInstruction
+import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
-import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod.Companion.toMutable
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 
 @Suppress("unused")
 val downloadBoostPatch = bytecodePatch(
@@ -19,55 +21,33 @@ val downloadBoostPatch = bytecodePatch(
     )
 
     apply {
-        val originalMethod = updateParamsMethod
-        val className = originalMethod.definingClass
-        val classDef = firstClassDef(className)
+        val candidates = findUpdateParamsMethods()
+        if (candidates.size != 1) {
+            throw PatchException(
+                "Download Speed Boost: expected one FileLoadOperation.updateParams() method, found ${candidates.size}"
+            )
+        }
 
-        classDef.methods.removeIf { it.name == originalMethod.name }
-        classDef.methods.add(
-            ImmutableMethod(
-                className,
-                originalMethod.name,
-                emptyList(),
-                originalMethod.returnType,
-                originalMethod.accessFlags,
-                null,
-                null,
-                MutableMethodImplementation(5)
-            ).toMutable().apply {
-                addInstructions(
-                    """
-                        # Use 512 KiB chunks and eight concurrent requests for regular files.
-                        const/high16 v0, 0x80000
-                        iput v0, p0, Lorg/telegram/messenger/g7;->n:I
+        val candidate = candidates.single()
+        val method = firstClassDef(candidate.definingClass).methods.single {
+            it.name == candidate.name && it.returnType == "V" && it.parameterTypes.isEmpty()
+        }
 
-                        const/16 v0, 0x8
-                        iput v0, p0, Lorg/telegram/messenger/g7;->o:I
-                        iput v0, p0, Lorg/telegram/messenger/g7;->p:I
+        val instructions = method.implementation!!.instructions.toList()
+        val firstBranchIndex = instructions.indexOfFirst { it is OffsetInstruction }
+        val boostIndex = instructions.indexOfFirst {
+            (it as? WideLiteralInstruction)?.wideLiteral == BIG_CHUNK_SIZE
+        }
+        if (firstBranchIndex < 0 || boostIndex <= firstBranchIndex) {
+            throw PatchException("Download Speed Boost: unexpected updateParams() control flow")
+        }
 
-                        # Keep Telegram's smaller chunk size for stories.
-                        iget-boolean v0, p0, Lorg/telegram/messenger/g7;->j:Z
-                        if-eqz v0, :cond_story_end
-
-                        const/high16 v0, 0x20000
-                        iput v0, p0, Lorg/telegram/messenger/g7;->n:I
-
-                        const/16 v0, 0x8
-                        iput v0, p0, Lorg/telegram/messenger/g7;->p:I
-
-                        :cond_story_end
-                        # Recompute the maximum CDN parts using the selected chunk size.
-                        iget v0, p0, Lorg/telegram/messenger/g7;->n:I
-                        const-wide/32 v2, 0x7d000000
-                        int-to-long v0, v0
-                        div-long/2addr v2, v0
-                        long-to-int v0, v2
-                        iput v0, p0, Lorg/telegram/messenger/g7;->q:I
-
-                        return-void
-                    """
-                )
-            }
+        // Skip the conditions and always take Telegram's own boosted branch
+        // (512 KiB chunks, eight requests). The story override that follows is kept.
+        method.addInstructionsWithLabels(
+            firstBranchIndex,
+            "goto/16 :boost",
+            ExternalLabel("boost", method.getInstruction(boostIndex)),
         )
     }
 }

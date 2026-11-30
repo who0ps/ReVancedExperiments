@@ -23,8 +23,16 @@
 
 These are version-specific observations. Re-inspect source and DEX when the Telegram version changes.
 
+## Telegram 13.4.0 findings
+
+- The `org.telegram.messenger` 13.4.0 (73711) DEX files are in [who0ps/temp](https://github.com/who0ps/temp), under `org.telegram.messenger/classes*.dex`. At that time DrKLO/Telegram reported `13.3.1`.
+- R8 names changed completely compared with 13.2.1. Do not hardcode obfuscated class, method, or field names; match by stable data (framework/TL references, literals) and require exactly one match.
+- **Download Speed Boost:** `FileLoadOperation.updateParams()` is `i44.r()V`; it was `g7.t()V` in 13.2.1. It is the only method with the literals `0x80000`, `0x20000`, and `0x7d000000` together. The two request-count fields are now `byte`. The patch does not rewrite the method: it jumps from the first conditional to Telegram's own 512 KiB branch, keeping the story override and `maxCdnParts` computation. The jump target requires the registers set before the first conditional to remain valid; re-check this in the DEX on a new version.
+- DEX files can be analysed with `androguard` (`pip install androguard`).
+
 ## Release hygiene
 
+- A push to `main` runs the release workflow; a `fix:` commit publishes a new release.
 - The release configuration uses a glob over `patches/build/libs/patches-*.rvp`. The release workflow first builds the current Gradle version for validation, then semantic-release bumps the Gradle version and builds the next version during its prepare/publish phase. Without cleanup between those phases, both versioned `.rvp` files are uploaded.
 - Remove stale `.rvp` outputs before the validation build, and fail unless exactly one validation `.rvp` is present. Then remove that validation artifact again immediately before semantic-release; its publish step should leave only the package matching the new tag.
 - In the ReVanced Manager bundle JSON, select `patches-${TAG#v}.rvp` by exact name. Never select the first asset whose name ends in `.rvp`.
