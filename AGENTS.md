@@ -29,6 +29,7 @@ These are version-specific observations. Re-inspect source and DEX when the Tele
 - R8 names changed completely compared with 13.2.1. Do not hardcode obfuscated class, method, or field names; match by stable data (framework/TL references, literals) and require exactly one match.
 - **Download Speed Boost:** `FileLoadOperation.updateParams()` is `i44.r()V`; it was `g7.t()V` in 13.2.1. It is the only method with the literals `0x80000`, `0x20000`, and `0x7d000000` together. The two request-count fields are now `byte`. The patch does not rewrite the method: it jumps from the first conditional to Telegram's own 512 KiB branch, keeping the story override and `maxCdnParts` computation. The jump target requires the registers set before the first conditional to remain valid; re-check this in the DEX on a new version.
 - **Hide comments button:** `MessageObject.isLinkedToChat(long)` is `bw6.B3(J)Z` (outside `org/telegram/messenger/`), with its three calls in `q72.y3`. `TLRPC$Message.replies` and `TLRPC$MessageReplies.channel_id` keep their names; do not filter by the owner's package.
+- **Hide sponsored ads:** `MessagesController.getSponsoredMessages(long)` is `e47.N1(J)Lb47;`, with callers `tq1.ab` and `tq1.z4`. The only other method creating `TL_messages_getSponsoredMessages` is `VideoAds.load()V`, handled by the video ads patch. Returning `null` matches the upstream "no ads" path.
 - DEX files can be analysed with `androguard` (`pip install androguard`).
 
 ## Release hygiene
